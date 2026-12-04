@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.4
 
 * `album` tag (like `book`, but ISMN instead of ISBN, album cover alt text)
 * empty ISBN/ISMN no longer renders an empty row
