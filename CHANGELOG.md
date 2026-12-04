@@ -1,3 +1,8 @@
+## Unreleased
+
+* `album` tag (like `book`, but ISMN instead of ISBN, album cover alt text)
+* empty ISBN/ISMN no longer renders an empty row
+
 ## 0.4.1
 
 * Fixed listing counter

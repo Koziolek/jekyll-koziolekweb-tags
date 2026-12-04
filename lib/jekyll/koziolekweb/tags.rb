@@ -164,8 +164,8 @@ module Koziolekweb
         label_title = @language_manager.translate('title', @lang, 'Tytuł')
         label_author = @language_manager.translate('author', @lang, 'Autor')
         label_year = @language_manager.translate('year', @lang, 'Rok')
-        label_isbn = @language_manager.translate('isbn', @lang, 'ISBN')
-        cover_alt = @language_manager.translate('cover_alt', @lang, 'Okładka książki %{title} autorstwa %{author}')
+        label_isbn = @language_manager.translate(identifier_key, @lang, identifier_label)
+        cover_alt = @language_manager.translate(cover_alt_key, @lang, cover_alt_default)
                                      .gsub('%{title}', @title)
                                      .gsub('%{author}', @author)
 
@@ -177,12 +177,41 @@ module Koziolekweb
                 <li><span>#{label_title}: </span>#{title_html}</li>
                 <li><span>#{label_author}: </span>#{author_html}</li>
                 <li><span>#{label_year}: </span>#{year_html}</li>
-                #{@isbn.nil? ? "" : "<li><span>#{label_isbn}: </span>#{isbn_html}</li>"}
+                #{@isbn.to_s.empty? ? "" : "<li><span>#{label_isbn}: </span>#{isbn_html}</li>"}
               </ul>
             </div>
           </div>
         HTML
       end
+
+      private
+
+      # Klucz słownika i domyślna etykieta identyfikatora (nadpisywane w Album).
+      def identifier_key = 'isbn'
+      def identifier_label = 'ISBN'
+
+      # Klucz słownika i domyślny tekst alt okładki (nadpisywane w Album).
+      def cover_alt_key = 'cover_alt'
+      def cover_alt_default = 'Okładka książki %{title} autorstwa %{author}'
+    end
+
+    # A tag that displays album (music release) information with cover image.
+    # Identical to {% book %}, but the identifier is labelled ISMN instead of ISBN.
+    #
+    # Usage:
+    #   {% album "Title" "Artist" "2024" "9790000000000" "https://example.com/cover.jpg" %}
+    #   {% album "Title" "Artist" "2024" "" "https://example.com/cover.jpg" lang:pl %}
+    #
+    # The ISMN may be an empty string - the ISMN row is then omitted.
+    # Dictionary keys: title, author, year, ismn, album_cover_alt.
+    class Album < Book
+      private
+
+      def identifier_key = 'ismn'
+      def identifier_label = 'ISMN'
+
+      def cover_alt_key = 'album_cover_alt'
+      def cover_alt_default = 'Okładka albumu %{title} wykonawcy %{author}'
     end
   end
 
@@ -231,7 +260,7 @@ module Koziolekweb
   end
 end
 
-%w[listing offtop yt_video book].each do |tag|
+%w[listing offtop yt_video book album].each do |tag|
   class_name = tag.split('_').map(&:capitalize).join
   begin
     klass = Koziolekweb::Tags.const_get(class_name)
