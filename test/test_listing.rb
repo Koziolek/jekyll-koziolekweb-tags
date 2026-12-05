@@ -123,4 +123,27 @@ class TestListing < Minitest::Test
       assert_raises(Liquid::SyntaxError, markup) { Liquid::Template.parse("{% listing ruby #{markup} %}x{% endlisting %}") }
     end
   end
+
+  # Treść bloku zaczyna się od "\n", bo %} stoi w osobnej linii; ten newline nie należy do kodu.
+  def test_leading_newline_is_not_rendered
+    output = render_markup("text 'T'", content: "\nint a;\n")
+    assert_includes output, "<code>int a;\n</code>"
+    refute_includes output, "<code>\n"
+  end
+
+  def test_leading_crlf_is_not_rendered
+    output = render_markup("text 'T'", content: "\r\nint a;\r\n")
+    refute_match(/<code>\r?\n/, output)
+    assert_includes output, "<code>int a;"
+  end
+
+  def test_content_without_leading_newline_is_unchanged
+    output = render_markup("text 'T'", content: "int a;")
+    assert_includes output, "<code>int a;\n</code>"
+  end
+
+  def test_intentional_blank_first_line_is_kept
+    output = render_markup("text 'T'", content: "\n\nint a;\n")
+    assert_includes output, "<code>\nint a;\n</code>"
+  end
 end
