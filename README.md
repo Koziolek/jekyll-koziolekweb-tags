@@ -112,13 +112,13 @@ are rendered as attributes so the browser can reserve space and avoid layout shi
 generates a link to the Wikipedia article followed by the "W" icon:
 
 ```html
-<a href="https://pl.wikipedia.org/wiki/Fred_Brooks" title="From Wikipedia the definition of: Fred_Brooks">Frederick Brooks</a><sup class="wikiicon" role="img" aria-label="Artykuł w Wikipedii"><em>W</em></sup>
+<a href="https://pl.wikipedia.org/wiki/Fred_Brooks" title="From Wikipedia the definition of: Fred Brooks">Frederick Brooks</a><sup class="wikiicon" role="img" aria-label="Artykuł w Wikipedii"><em>W</em></sup>
 ```
 
 * the article name is as in the URL; spaces become `_`, parentheses and already percent-encoded names are kept, other characters (e.g. Polish letters) are encoded
 * the link text is optional (default: the article name with spaces)
 * `lang:xx` selects the Wikipedia language edition; default is the site language from `_config.yml` (`en` when missing)
-* `title` and the accessible icon label can be translated in `_data/lang/<lang>.yml` with the keys `wiki_title` (`%{title}` is the article name) and `wiki_icon_label`; defaults are `From Wikipedia the definition of: %{title}` and `Artykuł w Wikipedii`
+* `title` and the accessible icon label can be translated in `_data/lang/<lang>.yml` with the keys `wiki_title` (`%{title}` is the article name with spaces instead of `_`) and `wiki_icon_label`; defaults are `From Wikipedia the definition of: %{title}` and `Artykuł w Wikipedii`
 * style the icon with `sup.wikiicon`
 
 ## Development

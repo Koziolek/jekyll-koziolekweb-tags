@@ -16,7 +16,7 @@ class TestWiki < Minitest::Test
   def test_basic_link_and_icon
     html = render('Fred_Brooks "Frederick Brooks" lang:pl')
     assert_equal '<a href="https://pl.wikipedia.org/wiki/Fred_Brooks" ' \
-                 'title="From Wikipedia the definition of: Fred_Brooks">Frederick Brooks</a>' + ICON, html
+                 'title="From Wikipedia the definition of: Fred Brooks">Frederick Brooks</a>' + ICON, html
   end
 
   def test_default_language_is_en_without_config
@@ -25,6 +25,18 @@ class TestWiki < Minitest::Test
 
   def test_sv_and_uppercase_lang
     assert_includes render("Stockholm lang:SV"), "https://sv.wikipedia.org/wiki/Stockholm"
+  end
+
+  def test_title_has_spaces_but_href_keeps_underscores_and_encoding
+    html = render('"Scala_(język_programowania)" "Scali" lang:pl')
+    assert_includes html, 'href="https://pl.wikipedia.org/wiki/Scala_(j%C4%99zyk_programowania)"'
+    assert_includes html, 'title="From Wikipedia the definition of: Scala (język programowania)"'
+    assert_includes html, ">Scali</a>"
+    refute_match(/title="[^"]*_/, html)
+  end
+
+  def test_title_for_article_with_spaces_in_quotes
+    assert_includes render('"Jakub Wędrowycz" lang:pl'), 'title="From Wikipedia the definition of: Jakub Wędrowycz"'
   end
 
   def test_text_defaults_to_article_with_spaces
@@ -49,7 +61,7 @@ class TestWiki < Minitest::Test
     html = render("Organizacja_Wsp%C3%B3%C5%82pracy_Kolei lang:pl")
     assert_includes html, "/wiki/Organizacja_Wsp%C3%B3%C5%82pracy_Kolei"
     refute_includes html, "%25"
-    assert_includes html, 'title="From Wikipedia the definition of: Organizacja_Współpracy_Kolei"'
+    assert_includes html, 'title="From Wikipedia the definition of: Organizacja Współpracy Kolei"'
     assert_includes html, ">Organizacja Współpracy Kolei</a>"
   end
 
@@ -78,7 +90,7 @@ class TestWiki < Minitest::Test
       Dir.chdir(dir) do
         html = render("Fred_Brooks")
         assert_includes html, "https://pl.wikipedia.org/wiki/Fred_Brooks"
-        assert_includes html, 'title="Hasło w Wikipedii: Fred_Brooks"'
+        assert_includes html, 'title="Hasło w Wikipedii: Fred Brooks"'
         assert_includes html, 'aria-label="Wikipedia PL"'
       end
     end

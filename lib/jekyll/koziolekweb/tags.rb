@@ -288,7 +288,7 @@ module Koziolekweb
     # - lang:xx (opcjonalny): wersja językowa Wikipedii, domyślnie język strony z _config.yml
     #
     # Klucze słownika (_data/lang/<lang>.yml): wiki_title (domyślnie angielskie
-    # "From Wikipedia the definition of: %{title}"), wiki_icon_label (domyślnie "Artykuł w Wikipedii").
+    # "From Wikipedia the definition of: %{title}", %{title} to nazwa artykułu ze spacjami zamiast `_`), wiki_icon_label (domyślnie "Artykuł w Wikipedii").
     class Wiki < Liquid::Tag
       DEFAULT_TITLE = "From Wikipedia the definition of: %{title}"
       DEFAULT_ICON_LABEL = "Artykuł w Wikipedii"
@@ -325,8 +325,8 @@ module Koziolekweb
 
       def render(_context)
         lang = (@lang || @language_manager.default_language).downcase
-        readable = decode(@article)
-        text = @text.nil? || @text.empty? ? readable.tr("_", " ") : @text
+        readable = decode(@article).tr("_", " ")
+        text = @text.nil? || @text.empty? ? readable : @text
         title = @language_manager.translate('wiki_title', lang, DEFAULT_TITLE).gsub('%{title}') { readable }
         icon_label = @language_manager.translate('wiki_icon_label', lang, DEFAULT_ICON_LABEL)
         href = "https://#{lang}.wikipedia.org/wiki/#{encode(@article)}"
