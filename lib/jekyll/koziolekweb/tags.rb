@@ -141,6 +141,9 @@ module Koziolekweb
     # Optional language parameter:
     #   {% book "Title" "Author" "2024" "1234567890" "https://example.com/cover.jpg" lang:pl %}
     #
+    # Optional cover size (reserves space, avoids layout shift); the cover is always lazy-loaded:
+    #   {% book "Title" "Author" "2024" "1234567890" "/cover.jpg" width:120 height:180 %}
+    #
     # The tag requires:
     # - Title (in quotes)
     # - Author (in quotes) 
@@ -174,6 +177,10 @@ module Koziolekweb
         unless @lang.match?(/\A[a-z]{2}\z/i)
           raise Liquid::SyntaxError, "Invalid language code: #{@lang.inspect}"
         end
+
+        @width = parse_dimension(args, "width")
+        @height = parse_dimension(args, "height")
+
         # Inicjalizacja LanguageManager
         lang_data_path = File.join(Dir.pwd, '_data', 'lang') # Katalog z plikami językowymi
         config_path = File.join(Dir.pwd, '_config.yml') # Ścieżka do pliku `_config.yml`
@@ -195,7 +202,7 @@ module Koziolekweb
 
         <<~HTML
           <div class="book">
-            <img src="#{@cover_url}" alt="#{cover_alt}" title="#{@title}" class="cover" />
+            <img src="#{@cover_url}" alt="#{cover_alt}" title="#{@title}" class="cover" loading="lazy"#{dimension_attrs} />
             <div class="book_desc">
               <ul>
                 <li><span>#{label_title}: </span>#{title_html}</li>
@@ -209,6 +216,25 @@ module Koziolekweb
       end
 
       private
+
+      # Opcjonalny wymiar okładki: width:120 / height:180 (liczba całkowita > 0).
+      def parse_dimension(args, name)
+        arg = args.find { |s| s.start_with?("#{name}:") }
+        return nil unless arg
+
+        value = arg.split(":", 2).last
+        unless value.match?(/\A[1-9]\d*\z/)
+          raise Liquid::SyntaxError, "Invalid #{name}: #{value.inspect}"
+        end
+        value
+      end
+
+      def dimension_attrs
+        attrs = +""
+        attrs << %( width="#{@width}") if @width
+        attrs << %( height="#{@height}") if @height
+        attrs
+      end
 
       # Klucz słownika i domyślna etykieta identyfikatora (nadpisywane w Album).
       def identifier_key = 'isbn'

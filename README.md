@@ -87,6 +87,16 @@ The iframe is lazy-loaded (`loading="lazy"`). An optional second argument sets t
 {% yt_video VIDEO_ID "Video title" %}
 ```
 
+### book / album
+
+```
+{% book "Title" "Author" "2024" "ISBN" "/cover.jpg" lang:pl width:120 height:180 %}
+{% album "Title" "Artist" "2024" "ISMN" "/cover.jpg" %}
+```
+
+The cover `<img>` is lazy-loaded (`loading="lazy"`). Optional `width:` and `height:` (positive integers, either one or both)
+are rendered as attributes so the browser can reserve space and avoid layout shift. Without them no size attributes are added.
+
 ## Development
 
 After checking out the repo, run `bin/setup` to install dependencies. You can also run `bin/console` for an interactive prompt that will allow you to
