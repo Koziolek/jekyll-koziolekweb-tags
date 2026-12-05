@@ -1,5 +1,6 @@
 ## Unreleased
 
+* `wiki`: the link text may contain `acronym`, `abbr` (with `title`), `samp`, `em` and `strong`; everything else stays HTML-escaped
 * `wiki`: the default `title` shows the article name with spaces instead of `_` (`href` is unchanged)
 * `book`/`album`: optional `genre:"Viking Metal"` adds a row after the year (label from the dictionary key `genre`, default `Gatunek`); works with an empty ISBN/ISMN
 * `book`/`album`: the year may carry a note after the four digits, e.g. `"2019 (2018 EN)"` (shown HTML-escaped); anything not starting with four digits and a space or end is still rejected

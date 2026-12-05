@@ -116,7 +116,7 @@ generates a link to the Wikipedia article followed by the "W" icon:
 ```
 
 * the article name is as in the URL; spaces become `_`, parentheses and already percent-encoded names are kept, other characters (e.g. Polish letters) are encoded
-* the link text is optional (default: the article name with spaces)
+* the link text is optional (default: the article name with spaces); it is HTML-escaped, except a few allowed tags: `<acronym>`, `<abbr>` (optionally with `title="..."` or `title='...'`), `<samp>`, `<em>` and `<strong>`, e.g. `{% wiki "Język_dziedzinowy" "<acronym title='Domain specific language'>DSLa</acronym>" %}`; other tags and attributes, and unbalanced allowed tags, stay escaped
 * `lang:xx` selects the Wikipedia language edition; default is the site language from `_config.yml` (`en` when missing)
 * `title` and the accessible icon label can be translated in `_data/lang/<lang>.yml` with the keys `wiki_title` (`%{title}` is the article name with spaces instead of `_`) and `wiki_icon_label`; defaults are `From Wikipedia the definition of: %{title}` and `Artykuł w Wikipedii`
 * style the icon with `sup.wikiicon`

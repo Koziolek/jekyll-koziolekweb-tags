@@ -113,4 +113,53 @@ class TestWiki < Minitest::Test
   def test_unbalanced_quote_raises_syntax_error
     assert_raises(Liquid::SyntaxError) { render('A "b') }
   end
+
+  def test_allowed_tags_in_text
+    html = render(%q("Język_dziedzinowy" "<acronym title='Domain specific language'>DSLa</acronym>" lang:pl))
+    assert_includes html, '>' + '<acronym title="Domain specific language">DSLa</acronym></a>'
+    refute_includes html, "&lt;acronym"
+  end
+
+  def test_other_allowed_tags
+    html = render('X "a <em>b</em> <strong>c</strong> <samp>d</samp> <abbr title=\"x\">e</abbr>" lang:pl')
+    assert_includes html, "a <em>b</em> <strong>c</strong> <samp>d</samp> <abbr title=\"x\">e</abbr></a>"
+  end
+
+  def test_disallowed_tags_stay_escaped
+    html = render('X "<script>alert(1)</script> <b>x</b> <a href=\"u\">l</a>" lang:pl')
+    refute_includes html, "<script>"
+    refute_includes html, "<b>"
+    assert_includes html, "&lt;script&gt;"
+    assert_includes html, "&lt;b&gt;x&lt;/b&gt;"
+    assert_includes html, "&lt;a href="
+  end
+
+  def test_allowed_tags_do_not_take_other_attributes
+    html = render('X "<em onclick=\"x()\">a</em> <acronym class=\"c\">b</acronym>" lang:pl')
+    refute_includes html, "<em onclick"
+    refute_includes html, "<acronym class"
+    assert_includes html, "&lt;em onclick="
+  end
+
+  def test_title_attribute_is_escaped
+    html = render(%q(X "<abbr title='a \"b\" & <c>'>t</abbr>" lang:pl))
+    assert_includes html, '<abbr title="a &quot;b&quot; &amp; &lt;c&gt;">t</abbr>'
+  end
+
+  def test_title_not_allowed_on_em
+    html = render(%q(X "<em title='x'>a</em>" lang:pl))
+    assert_includes html, ">&lt;em title=&#39;x&#39;&gt;a&lt;/em&gt;</a>"
+  end
+
+  def test_unbalanced_allowed_tags_stay_escaped
+    assert_includes render('X "<em>a" lang:pl'), ">&lt;em&gt;a</a>"
+    assert_includes render('X "a</strong>" lang:pl'), ">a&lt;/strong&gt;</a>"
+    assert_includes render('X "<em>a</em></em>" lang:pl'), ">&lt;em&gt;a&lt;/em&gt;&lt;/em&gt;</a>"
+  end
+
+  def test_href_and_title_unaffected_by_text_markup
+    html = render(%q("Język_dziedzinowy" "<em>x</em>" lang:pl))
+    assert_includes html, 'href="https://pl.wikipedia.org/wiki/J%C4%99zyk_dziedzinowy"'
+    assert_includes html, 'title="From Wikipedia the definition of: Język dziedzinowy"'
+  end
 end

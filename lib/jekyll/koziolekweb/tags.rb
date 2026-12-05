@@ -284,7 +284,8 @@ module Koziolekweb
     #
     # - artykuł: nazwa jak w URL-u (spacje zamieniane na `_`, już zakodowane `%XX`,
     #   polskie znaki i nawiasy zostają bez zmian)
-    # - tekst linku (opcjonalny): domyślnie nazwa artykułu ze spacjami
+    # - tekst linku (opcjonalny): domyślnie nazwa artykułu ze spacjami; jest escapowany HTML,
+    #   poza dozwolonymi znacznikami (ALLOWED_TAGS), np. <acronym title='...'>DSL</acronym>
     # - lang:xx (opcjonalny): wersja językowa Wikipedii, domyślnie język strony z _config.yml
     #
     # Klucze słownika (_data/lang/<lang>.yml): wiki_title (domyślnie angielskie
@@ -294,6 +295,9 @@ module Koziolekweb
       DEFAULT_ICON_LABEL = "Artykuł w Wikipedii"
       # Znaki, które zostają w URL-u bez kodowania (w tym już zakodowane %XX).
       URL_SAFE = /[A-Za-z0-9\-._~!*'():@\/]/
+      # Znaczniki dozwolone w tekście linku; title (w cudzysłowie) tylko dla acronym i abbr.
+      ALLOWED_TAGS = %w[acronym abbr samp em strong].freeze
+      TITLED_TAGS = %w[acronym abbr].freeze
 
       def initialize(tag_name, markup, tokens)
         super
@@ -331,7 +335,7 @@ module Koziolekweb
         icon_label = @language_manager.translate('wiki_icon_label', lang, DEFAULT_ICON_LABEL)
         href = "https://#{lang}.wikipedia.org/wiki/#{encode(@article)}"
 
-        %(<a href="#{CGI.escapeHTML(href)}" title="#{CGI.escapeHTML(title)}">#{CGI.escapeHTML(text)}</a>) +
+        %(<a href="#{CGI.escapeHTML(href)}" title="#{CGI.escapeHTML(title)}">#{safe_text(text)}</a>) +
           %(<sup class="wikiicon" role="img" aria-label="#{CGI.escapeHTML(icon_label)}"><em>W</em></sup>)
       end
 
@@ -346,6 +350,26 @@ module Koziolekweb
             chunk.bytes.map { |b| format("%%%02X", b) }.join
           end
         end
+      end
+
+      # Escapuje tekst, a potem przywraca tylko dozwolone znaczniki (bez atrybutów, a dla
+      # acronym/abbr także z title). Gdy znaczniki są niezbalansowane, wszystko zostaje escapowane.
+      def safe_text(text)
+        escaped = CGI.escapeHTML(text)
+        tags = ALLOWED_TAGS.join("|")
+        titled = TITLED_TAGS.join("|")
+        opening = /&lt;(#{tags})&gt;/
+        opening_titled = /&lt;(#{titled})\s+title=(&quot;|&#39;)(.*?)\2&gt;/
+        closing = %r{&lt;/(#{tags})&gt;}
+
+        opens = Hash.new(0)
+        closes = Hash.new(0)
+        result = escaped
+                 .gsub(opening_titled) { opens[$1] += 1; %(<#{$1} title="#{$3}">) }
+                 .gsub(opening) { opens[$1] += 1; "<#{$1}>" }
+                 .gsub(closing) { closes[$1] += 1; "</#{$1}>" }
+
+        ALLOWED_TAGS.all? { |tag| opens[tag] == closes[tag] } ? result : escaped
       end
 
       # Czytelna nazwa artykułu (do tytułu i domyślnego tekstu linku).
