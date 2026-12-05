@@ -8,3 +8,4 @@
 /tmp/
 .rspec
 .rspec_status
+/vendor/
