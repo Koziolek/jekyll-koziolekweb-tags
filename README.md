@@ -94,6 +94,8 @@ The iframe is lazy-loaded (`loading="lazy"`). An optional second argument sets t
 {% album "Title" "Artist" "2024" "ISMN" "/cover.jpg" %}
 ```
 
+The year starts with four digits; a note may follow after a space, e.g. `"2019 (2018 EN)"` for a translated edition (quote it, it is HTML-escaped).
+
 The cover `<img>` is lazy-loaded (`loading="lazy"`). Optional `width:` and `height:` (positive integers, either one or both)
 are rendered as attributes so the browser can reserve space and avoid layout shift. Without them no size attributes are added.
 

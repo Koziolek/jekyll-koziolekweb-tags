@@ -147,7 +147,8 @@ module Koziolekweb
     # The tag requires:
     # - Title (in quotes)
     # - Author (in quotes) 
-    # - Publication year (4 digits)
+    # - Publication year: starts with 4 digits, anything after a space is allowed
+    #   and shown as is (HTML-escaped), e.g. "2019 (2018 EN)"
     # - ISBN (can be empty string)
     # - Cover image URL
     #
@@ -158,6 +159,8 @@ module Koziolekweb
     class Book < Liquid::Tag
       # Minimum number of required arguments (title, author, year, isbn, cover_url)
       MIN_ARGS = 5
+      # Rok: cztery cyfry, opcjonalnie spacja i dowolny dopisek, np. "2019 (2018 EN)"
+      YEAR_FORMAT = /\A\d{4}(?:\s.*)?\z/m
 
       def initialize(tag_name, markup, tokens)
         super
@@ -167,7 +170,7 @@ module Koziolekweb
 
         @title, @author, @year, @isbn, @cover_url = args[0..4].map { _1.delete('"') }
 
-        unless @year.match?(/\A\d{4}\z/)
+        unless @year.match?(YEAR_FORMAT)
           raise Liquid::SyntaxError, "Invalid publication year: #{@year.inspect}"
         end
 
