@@ -1,4 +1,4 @@
-## Unreleased
+## 0.5.0
 
 * `listing`: the title is optional (`{% listing java %}` renders `Listing N.`) and `number:N` forces the number, numbering continues from it; automatic numbering stays the default
 * new `embed` tag for Vimeo and Dailymotion: `{% embed vimeo 9498000 "Title" %}` renders `div.video` with a lazy, titled iframe (title required, optional `width:`/`height:`, unknown provider is an error)
