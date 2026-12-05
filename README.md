@@ -97,6 +97,26 @@ The iframe is lazy-loaded (`loading="lazy"`). An optional second argument sets t
 The cover `<img>` is lazy-loaded (`loading="lazy"`). Optional `width:` and `height:` (positive integers, either one or both)
 are rendered as attributes so the browser can reserve space and avoid layout shift. Without them no size attributes are added.
 
+### wiki
+
+```
+{% wiki Fred_Brooks "Frederick Brooks" lang:pl %}
+{% wiki "Złożoność cyklomatyczna" lang:pl %}
+{% wiki Singleton_pattern lang:en %}
+```
+
+generates a link to the Wikipedia article followed by the "W" icon:
+
+```html
+<a href="https://pl.wikipedia.org/wiki/Fred_Brooks" title="From Wikipedia the definition of: Fred_Brooks">Frederick Brooks</a><sup class="wikiicon" role="img" aria-label="Artykuł w Wikipedii"><em>W</em></sup>
+```
+
+* the article name is as in the URL; spaces become `_`, parentheses and already percent-encoded names are kept, other characters (e.g. Polish letters) are encoded
+* the link text is optional (default: the article name with spaces)
+* `lang:xx` selects the Wikipedia language edition; default is the site language from `_config.yml` (`en` when missing)
+* `title` and the accessible icon label can be translated in `_data/lang/<lang>.yml` with the keys `wiki_title` (`%{title}` is the article name) and `wiki_icon_label`; defaults are `From Wikipedia the definition of: %{title}` and `Artykuł w Wikipedii`
+* style the icon with `sup.wikiicon`
+
 ## Development
 
 After checking out the repo, run `bin/setup` to install dependencies. You can also run `bin/console` for an interactive prompt that will allow you to

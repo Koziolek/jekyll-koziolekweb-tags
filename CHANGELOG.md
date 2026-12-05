@@ -1,5 +1,6 @@
 ## Unreleased
 
+* new `wiki` tag: `{% wiki Article "text" lang:pl %}` renders a Wikipedia link with the "W" icon (`<sup class="wikiicon" role="img" aria-label="...">`); already encoded, parenthesised and diacritic article names are handled, title and icon label come from the dictionary (`wiki_title`, `wiki_icon_label`) with defaults
 * `book`/`album`: cover `<img>` gets `loading="lazy"` and optional `width:`/`height:` (positive integers, each optional; no size attributes when omitted)
 * `offtop`: direction can be given positionally, `{% offtop left %}` (was silently ignored); unknown or conflicting values raise `ArgumentError`
 * `yt_video`: iframe gets `loading="lazy"`

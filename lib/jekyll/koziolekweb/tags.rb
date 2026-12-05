@@ -263,6 +263,87 @@ module Koziolekweb
       def cover_alt_key = 'album_cover_alt'
       def cover_alt_default = 'Okładka albumu %{title} wykonawcy %{author}'
     end
+
+    # Link do artykułu na Wikipedii z ikoną "W".
+    #
+    # Usage:
+    #   {% wiki Fred_Brooks "Frederick Brooks" %}
+    #   {% wiki "Złożoność cyklomatyczna" "złożoność" lang:pl %}
+    #   {% wiki Heinrich_Ignaz_Biber lang:en %}
+    #
+    # - artykuł: nazwa jak w URL-u (spacje zamieniane na `_`, już zakodowane `%XX`,
+    #   polskie znaki i nawiasy zostają bez zmian)
+    # - tekst linku (opcjonalny): domyślnie nazwa artykułu ze spacjami
+    # - lang:xx (opcjonalny): wersja językowa Wikipedii, domyślnie język strony z _config.yml
+    #
+    # Klucze słownika (_data/lang/<lang>.yml): wiki_title (domyślnie angielskie
+    # "From Wikipedia the definition of: %{title}"), wiki_icon_label (domyślnie "Artykuł w Wikipedii").
+    class Wiki < Liquid::Tag
+      DEFAULT_TITLE = "From Wikipedia the definition of: %{title}"
+      DEFAULT_ICON_LABEL = "Artykuł w Wikipedii"
+      # Znaki, które zostają w URL-u bez kodowania (w tym już zakodowane %XX).
+      URL_SAFE = /[A-Za-z0-9\-._~!*'():@\/]/
+
+      def initialize(tag_name, markup, tokens)
+        super
+
+        begin
+          args = Shellwords.split(markup)
+        rescue ArgumentError => e
+          raise Liquid::SyntaxError, "Invalid wiki syntax: #{e.message}"
+        end
+
+        lang_arg = args.find { |s| s.start_with?("lang:") }
+        args.delete(lang_arg) if lang_arg
+        raise Liquid::SyntaxError, "Invalid usage: {% wiki Article \"text\" lang:pl %}" unless (1..2).cover?(args.size)
+
+        @article = args[0].strip.tr(" ", "_")
+        raise Liquid::SyntaxError, "Missing article name" if @article.empty?
+
+        @text = args[1]&.strip
+        @lang = lang_arg&.split(":", 2)&.last
+
+        if @lang && !@lang.match?(/\A[a-z]{2,3}\z/i)
+          raise Liquid::SyntaxError, "Invalid language code: #{@lang.inspect}"
+        end
+
+        lang_data_path = File.join(Dir.pwd, '_data', 'lang')
+        config_path = File.join(Dir.pwd, '_config.yml')
+        @language_manager = Koziolekweb::LanguageSupport::LanguageManager.new(config_path, lang_data_path)
+      end
+
+      def render(_context)
+        lang = (@lang || @language_manager.default_language).downcase
+        readable = decode(@article)
+        text = @text.nil? || @text.empty? ? readable.tr("_", " ") : @text
+        title = @language_manager.translate('wiki_title', lang, DEFAULT_TITLE).gsub('%{title}') { readable }
+        icon_label = @language_manager.translate('wiki_icon_label', lang, DEFAULT_ICON_LABEL)
+        href = "https://#{lang}.wikipedia.org/wiki/#{encode(@article)}"
+
+        %(<a href="#{CGI.escapeHTML(href)}" title="#{CGI.escapeHTML(title)}">#{CGI.escapeHTML(text)}</a>) +
+          %(<sup class="wikiicon" role="img" aria-label="#{CGI.escapeHTML(icon_label)}"><em>W</em></sup>)
+      end
+
+      private
+
+      # Koduje tylko to, co nie jest jeszcze bezpieczne; istniejące %XX zostają.
+      def encode(article)
+        article.gsub(/%\h\h|./m) do |chunk|
+          if chunk.length == 3 && chunk.start_with?("%") || chunk.match?(URL_SAFE)
+            chunk
+          else
+            chunk.bytes.map { |b| format("%%%02X", b) }.join
+          end
+        end
+      end
+
+      # Czytelna nazwa artykułu (do tytułu i domyślnego tekstu linku).
+      def decode(article)
+        article.gsub(/(?:%\h\h)+/) do |m|
+          [m.delete("%")].pack("H*").force_encoding("UTF-8").scrub
+        end
+      end
+    end
   end
 
   module LanguageSupport
@@ -310,7 +391,7 @@ module Koziolekweb
   end
 end
 
-%w[listing offtop yt_video book album].each do |tag|
+%w[listing offtop yt_video book album wiki].each do |tag|
   class_name = tag.split('_').map(&:capitalize).join
   begin
     klass = Koziolekweb::Tags.const_get(class_name)
