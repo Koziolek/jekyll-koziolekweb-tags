@@ -142,6 +142,27 @@ generates
 * all values are HTML-escaped and the image is always lazy-loaded
 * put the tag in its own paragraph (blank lines around it)
 
+### embed
+
+Videos from services other than YouTube (YouTube stays in `yt_video`):
+
+```
+{% embed vimeo 9498000 "Samurai" %}
+{% embed dailymotion x92k47 "Trailer 2 – The Hunt For Gollum" width:800 height:450 %}
+```
+
+will generate
+
+```html
+<div class="video">
+    <iframe title="Samurai" src="https://player.vimeo.com/video/9498000" loading="lazy" allowfullscreen></iframe>
+</div>
+```
+
+* providers: `vimeo` (numeric ID) and `dailymotion` (alphanumeric ID, optionally with a `_slug` suffix); an unknown provider or a malformed ID raises `Liquid::SyntaxError`
+* the title is required (accessible name of the iframe) and is HTML-escaped
+* `width` / `height` (positive integers) are optional iframe attributes; the default 16:9 size comes from the `div.video` wrapper, as in `yt_video`
+
 ## Development
 
 After checking out the repo, run `bin/setup` to install dependencies. You can also run `bin/console` for an interactive prompt that will allow you to

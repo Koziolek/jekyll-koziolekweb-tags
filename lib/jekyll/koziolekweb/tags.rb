@@ -281,6 +281,73 @@ module Koziolekweb
       def cover_alt_default = 'Okładka albumu %{title} wykonawcy %{author}'
     end
 
+    # Osadzony film z serwisu innego niż YouTube (YouTube zostaje w yt_video).
+    #
+    # Usage:
+    #   {% embed vimeo 9498000 "Samurai" %}
+    #   {% embed dailymotion x92k47 "Trailer 2 – The Hunt For Gollum" %}
+    #   {% embed vimeo 9498000 "Samurai" width:800 height:450 %}
+    #
+    # - serwis: vimeo albo dailymotion (nieznany rzuca Liquid::SyntaxError; nowy = wpis w PROVIDERS)
+    # - id filmu: liczba dla vimeo, dla dailymotion znaki alfanumeryczne (opcjonalnie z końcówką `_slug`)
+    # - tytuł: wymagany (WCAG 4.1.2), escapowany HTML
+    # - width / height (opcjonalne): liczby całkowite > 0, atrybuty iframe; domyślny rozmiar 16:9
+    #   wynika z kontenera div.video, tak samo jak w yt_video
+    #
+    # Iframe ma zawsze loading="lazy" i allowfullscreen.
+    class Embed < Liquid::Tag
+      include Dimensions
+
+      PROVIDERS = {
+        "vimeo" => { url: "https://player.vimeo.com/video/%{id}", id: /\A\d+\z/ },
+        "dailymotion" => { url: "https://www.dailymotion.com/embed/video/%{id}", id: /\A[a-z0-9]+(?:_[\w-]+)?\z/i }
+      }.freeze
+
+      def initialize(tag_name, markup, tokens)
+        super
+
+        begin
+          args = Shellwords.split(markup)
+        rescue ArgumentError => e
+          raise Liquid::SyntaxError, "Invalid embed syntax: #{e.message}"
+        end
+
+        positional = args.reject { |a| a.start_with?("width:", "height:") }
+        unless positional.size == 3
+          raise Liquid::SyntaxError, 'Invalid usage: {% embed vimeo 123456 "Title" %}'
+        end
+
+        provider, @video_id, title = positional.map(&:strip)
+        @provider = PROVIDERS[provider.downcase]
+        unless @provider
+          raise Liquid::SyntaxError, "Unknown embed provider #{provider.inspect} (allowed: #{PROVIDERS.keys.join(', ')})"
+        end
+
+        unless @video_id.match?(@provider[:id])
+          raise Liquid::SyntaxError, "Invalid #{provider.downcase} video ID: #{@video_id.inspect}"
+        end
+
+        raise Liquid::SyntaxError, "Missing title (required for accessibility)" if title.empty?
+
+        @title = title
+        @width = parse_dimension(args, "width")
+        @height = parse_dimension(args, "height")
+      end
+
+      def render(_context)
+        src = format(@provider[:url], id: @video_id)
+        size = +""
+        size << %( width="#{@width}") if @width
+        size << %( height="#{@height}") if @height
+
+        <<~HTML
+          <div class="video">
+            <iframe title="#{CGI.escapeHTML(@title)}" src="#{src}" loading="lazy"#{size} allowfullscreen></iframe>
+          </div>
+        HTML
+      end
+    end
+
     # Obraz z podpisem (zamiast span.pictit).
     #
     # Usage:
@@ -500,7 +567,7 @@ module Koziolekweb
   end
 end
 
-%w[listing offtop yt_video book album wiki figure].each do |tag|
+%w[listing offtop yt_video book album wiki figure embed].each do |tag|
   class_name = tag.split('_').map(&:capitalize).join
   begin
     klass = Koziolekweb::Tags.const_get(class_name)
