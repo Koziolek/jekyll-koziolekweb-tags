@@ -10,6 +10,22 @@ require_relative "tags/version"
 
 module Koziolekweb
   module Tags
+    # Wspólne parsowanie opcjonalnych wymiarów obrazka: width:120 / height:180 (liczba całkowita > 0).
+    module Dimensions
+      private
+
+      def parse_dimension(args, name)
+        arg = args.find { |s| s.start_with?("#{name}:") }
+        return nil unless arg
+
+        value = arg.split(":", 2).last
+        unless value.match?(/\A[1-9]\d*\z/)
+          raise Liquid::SyntaxError, "Invalid #{name}: #{value.inspect}"
+        end
+        value
+      end
+    end
+
     class Listing < Liquid::Block
       def initialize(tag_name, markup, tokens)
         super
@@ -160,6 +176,8 @@ module Koziolekweb
     # - Language files should be in _data/lang/[lang_code].yml
     # - Language codes must be 2 letters (e.g. en, pl, de)
     class Book < Liquid::Tag
+      include Dimensions
+
       # Minimum number of required arguments (title, author, year, isbn, cover_url)
       MIN_ARGS = 5
       # Rok: cztery cyfry, opcjonalnie spacja i dowolny dopisek, np. "2019 (2018 EN)"
@@ -228,18 +246,6 @@ module Koziolekweb
 
       private
 
-      # Opcjonalny wymiar okładki: width:120 / height:180 (liczba całkowita > 0).
-      def parse_dimension(args, name)
-        arg = args.find { |s| s.start_with?("#{name}:") }
-        return nil unless arg
-
-        value = arg.split(":", 2).last
-        unless value.match?(/\A[1-9]\d*\z/)
-          raise Liquid::SyntaxError, "Invalid #{name}: #{value.inspect}"
-        end
-        value
-      end
-
       def dimension_attrs
         attrs = +""
         attrs << %( width="#{@width}") if @width
@@ -273,6 +279,74 @@ module Koziolekweb
 
       def cover_alt_key = 'album_cover_alt'
       def cover_alt_default = 'Okładka albumu %{title} wykonawcy %{author}'
+    end
+
+    # Obraz z podpisem (zamiast span.pictit).
+    #
+    # Usage:
+    #   {% figure "/img/x.jpg" alt:"Opis obrazka" caption:"Podpis" width:320 height:240 link:"/img/x-full.jpg" %}
+    #   {% figure "/img/x.jpg" alt:"" %}
+    #
+    # - adres obrazka: pierwszy argument (wymagany)
+    # - alt: wymagany, pusty ciąg dozwolony dla obrazków dekoracyjnych
+    # - caption (opcjonalny): podpis w <figcaption>, escapowany HTML
+    # - link (opcjonalny): adres, do którego prowadzi obrazek
+    # - width / height (opcjonalne): liczby całkowite > 0
+    #
+    # Obrazek ma zawsze loading="lazy". Tag umieszczaj w osobnej linii z pustymi liniami wokół.
+    class Figure < Liquid::Tag
+      include Dimensions
+
+      OPTIONS = %w[alt caption link width height].freeze
+
+      def initialize(tag_name, markup, tokens)
+        super
+
+        begin
+          args = Shellwords.split(markup)
+        rescue ArgumentError => e
+          raise Liquid::SyntaxError, "Invalid figure syntax: #{e.message}"
+        end
+
+        positional = args.reject { |a| OPTIONS.any? { |o| a.start_with?("#{o}:") } }
+        unless positional.size == 1 && !positional.first.strip.empty?
+          raise Liquid::SyntaxError, 'Invalid usage: {% figure "/img.jpg" alt:"..." caption:"..." %}'
+        end
+
+        @src = positional.first.strip
+        @alt = option(args, "alt")
+        raise Liquid::SyntaxError, "Missing alt (use alt:\"\" for a decorative image)" if @alt.nil?
+
+        @caption = option(args, "caption")&.strip
+        @caption = nil if @caption&.empty?
+        @link = option(args, "link")&.strip
+        @link = nil if @link&.empty?
+        @width = parse_dimension(args, "width")
+        @height = parse_dimension(args, "height")
+      end
+
+      def render(_context)
+        img = %(<img src="#{CGI.escapeHTML(@src)}" alt="#{CGI.escapeHTML(@alt)}" loading="lazy"#{size_attrs} />)
+        img = %(<a href="#{CGI.escapeHTML(@link)}">#{img}</a>) if @link
+        caption = @caption ? "\n  <figcaption>#{CGI.escapeHTML(@caption)}</figcaption>" : ""
+
+        "<figure>\n  #{img}#{caption}\n</figure>\n"
+      end
+
+      private
+
+      # Wartość opcji name:... (nil, gdy jej nie ma; pusty ciąg dla name:"").
+      def option(args, name)
+        arg = args.find { |a| a.start_with?("#{name}:") }
+        arg&.split(":", 2)&.last
+      end
+
+      def size_attrs
+        attrs = +""
+        attrs << %( width="#{@width}") if @width
+        attrs << %( height="#{@height}") if @height
+        attrs
+      end
     end
 
     # Link do artykułu na Wikipedii z ikoną "W".
@@ -426,7 +500,7 @@ module Koziolekweb
   end
 end
 
-%w[listing offtop yt_video book album wiki].each do |tag|
+%w[listing offtop yt_video book album wiki figure].each do |tag|
   class_name = tag.split('_').map(&:capitalize).join
   begin
     klass = Koziolekweb::Tags.const_get(class_name)

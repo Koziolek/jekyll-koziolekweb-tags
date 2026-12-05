@@ -121,6 +121,27 @@ generates a link to the Wikipedia article followed by the "W" icon:
 * `title` and the accessible icon label can be translated in `_data/lang/<lang>.yml` with the keys `wiki_title` (`%{title}` is the article name with spaces instead of `_`) and `wiki_icon_label`; defaults are `From Wikipedia the definition of: %{title}` and `Artykuł w Wikipedii`
 * style the icon with `sup.wikiicon`
 
+### figure
+
+```
+{% figure "/img/x.jpg" alt:"Opis obrazka" caption:"Podpis" width:320 height:240 link:"/img/x-full.jpg" %}
+```
+
+generates
+
+```html
+<figure>
+  <a href="/img/x-full.jpg"><img src="/img/x.jpg" alt="Opis obrazka" loading="lazy" width="320" height="240" /></a>
+  <figcaption>Podpis</figcaption>
+</figure>
+```
+
+* the image address is the only positional argument
+* `alt` is required; use `alt:""` for a decorative image
+* `caption` (the `<figcaption>`), `link` (wraps the image in a link) and `width` / `height` (positive integers) are optional; without them the corresponding element or attribute is not rendered
+* all values are HTML-escaped and the image is always lazy-loaded
+* put the tag in its own paragraph (blank lines around it)
+
 ## Development
 
 After checking out the repo, run `bin/setup` to install dependencies. You can also run `bin/console` for an interactive prompt that will allow you to
