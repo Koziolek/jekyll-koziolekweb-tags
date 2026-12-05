@@ -58,7 +58,8 @@ module Koziolekweb
         # number: wymusza numer i od niego liczymy dalej; bez niego numeracja jest automatyczna.
         listing_number = @number || (context.registers[:listing_count][current_file] + 1)
         context.registers[:listing_count][current_file] = listing_number
-        content = super.chomp
+        # Treść bloku zaczyna się od newline'a (%} stoi w osobnej linii) - usuwamy dokładnie jeden.
+        content = super.sub(/\A\r?\n/, '').chomp
 
         markdown_converter = context.registers[:site].find_converter_instance(Jekyll::Converters::Markdown)
         title_html = @title && markdown_converter.convert(@title).strip.sub(%r{\A<p>(.*)</p>\z}, '\1')

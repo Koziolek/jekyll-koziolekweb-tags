@@ -1,3 +1,7 @@
+## Unreleased
+
+* `listing`: the single newline after `%}` no longer becomes an empty first line of the code block (an intentional blank first line is kept)
+
 ## 0.5.0
 
 * `listing`: the title is optional (`{% listing java %}` renders `Listing N.`) and `number:N` forces the number, numbering continues from it; automatic numbering stays the default
