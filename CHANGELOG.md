@@ -1,5 +1,5 @@
 ## 0.5.1
-## Unreleased
+## 0.5.2
 
 * `listing`: the single newline after `%}` no longer becomes an empty first line of the code block (an intentional blank first line is kept)
 
