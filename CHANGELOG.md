@@ -1,3 +1,5 @@
+## 0.5.1
+
 ## 0.5.0
 
 * `listing`: the title is optional (`{% listing java %}` renders `Listing N.`) and `number:N` forces the number, numbering continues from it; automatic numbering stays the default
