@@ -1,5 +1,6 @@
 ## Unreleased
 
+* `book`/`album`: optional `genre:"Viking Metal"` adds a row after the year (label from the dictionary key `genre`, default `Gatunek`); works with an empty ISBN/ISMN
 * `book`/`album`: the year may carry a note after the four digits, e.g. `"2019 (2018 EN)"` (shown HTML-escaped); anything not starting with four digits and a space or end is still rejected
 * new `wiki` tag: `{% wiki Article "text" lang:pl %}` renders a Wikipedia link with the "W" icon (`<sup class="wikiicon" role="img" aria-label="...">`); already encoded, parenthesised and diacritic article names are handled, title and icon label come from the dictionary (`wiki_title`, `wiki_icon_label`) with defaults
 * `book`/`album`: cover `<img>` gets `loading="lazy"` and optional `width:`/`height:` (positive integers, each optional; no size attributes when omitted)

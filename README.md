@@ -96,6 +96,8 @@ The iframe is lazy-loaded (`loading="lazy"`). An optional second argument sets t
 
 The year starts with four digits; a note may follow after a space, e.g. `"2019 (2018 EN)"` for a translated edition (quote it, it is HTML-escaped).
 
+An optional `genre:"Viking Metal"` adds a row after the year (HTML-escaped, label from the dictionary key `genre`, default `Gatunek`; omitted or blank means no row).
+
 The cover `<img>` is lazy-loaded (`loading="lazy"`). Optional `width:` and `height:` (positive integers, either one or both)
 are rendered as attributes so the browser can reserve space and avoid layout shift. Without them no size attributes are added.
 

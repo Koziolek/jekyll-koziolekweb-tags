@@ -141,6 +141,9 @@ module Koziolekweb
     # Optional language parameter:
     #   {% book "Title" "Author" "2024" "1234567890" "https://example.com/cover.jpg" lang:pl %}
     #
+    # Optional genre (extra row after the year, label from the dictionary key `genre`, default "Gatunek"):
+    #   {% book "Title" "Author" "2024" "" "/cover.jpg" genre:"Viking Metal" %}
+    #
     # Optional cover size (reserves space, avoids layout shift); the cover is always lazy-loaded:
     #   {% book "Title" "Author" "2024" "1234567890" "/cover.jpg" width:120 height:180 %}
     #
@@ -181,6 +184,9 @@ module Koziolekweb
           raise Liquid::SyntaxError, "Invalid language code: #{@lang.inspect}"
         end
 
+        @genre = args[5..].to_a.find { |a| a.start_with?("genre:") }&.split(":", 2)&.last.to_s.strip
+        @genre = nil if @genre&.empty?
+
         @width = parse_dimension(args, "width")
         @height = parse_dimension(args, "height")
 
@@ -199,6 +205,7 @@ module Koziolekweb
         label_author = @language_manager.translate('author', @lang, 'Autor')
         label_year = @language_manager.translate('year', @lang, 'Rok')
         label_isbn = @language_manager.translate(identifier_key, @lang, identifier_label)
+        label_genre = @language_manager.translate('genre', @lang, 'Gatunek')
         cover_alt = @language_manager.translate(cover_alt_key, @lang, cover_alt_default)
                                      .gsub('%{title}', @title)
                                      .gsub('%{author}', @author)
@@ -211,6 +218,7 @@ module Koziolekweb
                 <li><span>#{label_title}: </span>#{title_html}</li>
                 <li><span>#{label_author}: </span>#{author_html}</li>
                 <li><span>#{label_year}: </span>#{year_html}</li>
+                #{@genre ? "<li><span>#{label_genre}: </span>#{CGI.escapeHTML(@genre)}</li>" : ""}
                 #{@isbn.to_s.empty? ? "" : "<li><span>#{label_isbn}: </span>#{isbn_html}</li>"}
               </ul>
             </div>
@@ -256,7 +264,7 @@ module Koziolekweb
     #   {% album "Title" "Artist" "2024" "" "https://example.com/cover.jpg" lang:pl %}
     #
     # The ISMN may be an empty string - the ISMN row is then omitted.
-    # Dictionary keys: title, author, year, ismn, album_cover_alt.
+    # Dictionary keys: title, author, year, genre, ismn, album_cover_alt.
     class Album < Book
       private
 
