@@ -53,12 +53,20 @@ module Koziolekweb
 
     class Offtop < Liquid::Block
       VALID_DIRECTIONS = %w[right left].freeze
+      PARAM = /(\w+)\s*:\s*("[^"]*"|\S+)/
 
+      # Kierunek: {% offtop left %} albo {% offtop direction: left %}
       def initialize(tag_name, markup, tokens)
         super
         @params = parse_params(markup)
+        positional = parse_positional(markup)
 
-        @direction = @params.fetch('direction', 'right').strip
+        named = @params['direction']&.strip
+        if positional && named && positional != named
+          raise ArgumentError, "Conflicting directions '#{positional}' and '#{named}'"
+        end
+
+        @direction = positional || named || 'right'
 
         unless self.class::VALID_DIRECTIONS.include?(@direction)
           raise ArgumentError, "Invalid direction '#{@direction}'. Allowed values are: #{VALID_DIRECTIONS.join(', ')}"
@@ -72,9 +80,17 @@ module Koziolekweb
 
       private
 
+      # Wolne słowa poza parami key: value; więcej niż jedno to błąd.
+      def parse_positional(text)
+        words = text.gsub(PARAM, ' ').split
+        raise ArgumentError, "Unexpected arguments: #{words.join(' ')}" if words.size > 1
+
+        words.first
+      end
+
       def parse_params(text)
         params = {}
-        text.scan(/(\w+)\s*:\s*("[^"]*"|\S+)/).each do |key, val|
+        text.scan(PARAM).each do |key, val|
           val = val.delete_prefix('"').delete_suffix('"') if val.start_with?('"')
           params[key] = val
         end

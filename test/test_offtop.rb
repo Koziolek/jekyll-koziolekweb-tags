@@ -55,4 +55,41 @@ class TestOfftop < Minitest::Test
     output = render_tag('direction:right foo:"bar"')
     assert_includes output, 'class="offtopic f-right"'
   end
+
+  def test_positional_left
+    output = render_tag('left')
+    assert_includes output, 'class="offtopic f-left"'
+  end
+
+  def test_positional_right
+    output = render_tag('right')
+    assert_includes output, 'class="offtopic f-right"'
+  end
+
+  def test_positional_with_spacing_and_other_params
+    output = render_tag('  left   foo:"bar baz" ')
+    assert_includes output, 'class="offtopic f-left"'
+  end
+
+  def test_unknown_positional_raises_error
+    assert_raises(ArgumentError) { render_tag('up') }
+  end
+
+  def test_more_than_one_positional_raises_error
+    assert_raises(ArgumentError) { render_tag('left right') }
+  end
+
+  def test_positional_and_named_agree
+    output = render_tag('left direction: left')
+    assert_includes output, 'class="offtopic f-left"'
+  end
+
+  def test_positional_and_named_conflict_raises_error
+    assert_raises(ArgumentError) { render_tag('left direction: right') }
+  end
+
+  def test_named_direction_still_works
+    output = render_tag('direction: left')
+    assert_includes output, 'class="offtopic f-left"'
+  end
 end

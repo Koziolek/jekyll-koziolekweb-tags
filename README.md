@@ -35,6 +35,9 @@ in md file, then it will generate:
 </aside>
 ```
 
+`DIRECTION` is `left` or `right` (default `right`). Both `{% offtop left %}` and `{% offtop direction: left %}` work;
+an unknown value raises `ArgumentError`.
+
 I don't want to suggest anything abut css, but:
 
 * `offtopic` class should define most of layout

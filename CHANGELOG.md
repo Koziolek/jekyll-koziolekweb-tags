@@ -1,5 +1,6 @@
 ## Unreleased
 
+* `offtop`: direction can be given positionally, `{% offtop left %}` (was silently ignored); unknown or conflicting values raise `ArgumentError`
 * `yt_video`: iframe gets `loading="lazy"`
 * `yt_video`: optional title, `{% yt_video ID "Video title" %}` (default stays `Youtube Video`, title is HTML-escaped)
 
