@@ -14,7 +14,7 @@ class TestYtVideo < Minitest::Test
 
     expected = <<~HTML
       <div class="video">
-        <iframe title="Youtube Video" src="https://www.youtube-nocookie.com/embed/#{video_id}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+        <iframe title="Youtube Video" src="https://www.youtube-nocookie.com/embed/#{video_id}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
       </div>
     HTML
 
@@ -27,11 +27,45 @@ class TestYtVideo < Minitest::Test
 
     expected = <<~HTML
       <div class="video">
-        <iframe title="Youtube Video" src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+        <iframe title="Youtube Video" src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
       </div>
     HTML
 
     assert_equal expected.strip, result.strip
+  end
+
+  def test_custom_title
+    result = render_tag('dQw4w9WgXcQ "Never Gonna Give You Up"')
+    assert_includes result, 'title="Never Gonna Give You Up"'
+    assert_includes result, 'embed/dQw4w9WgXcQ"'
+  end
+
+  def test_custom_title_single_quotes_and_apostrophe
+    result = render_tag(%q(dQw4w9WgXcQ 'Rock n' Roll'))
+    assert_includes result, 'title="Rock n&#39; Roll"'
+  end
+
+  def test_custom_title_is_html_escaped
+    result = render_tag('dQw4w9WgXcQ "A <b>&\' \\"x"')
+    refute_includes result, "<b>"
+    assert_includes result, "&lt;b&gt;&amp;"
+  end
+
+  def test_blank_title_falls_back_to_default
+    result = render_tag('dQw4w9WgXcQ "  "')
+    assert_includes result, 'title="Youtube Video"'
+  end
+
+  def test_default_title_without_argument
+    assert_includes render_tag("dQw4w9WgXcQ"), 'title="Youtube Video"'
+  end
+
+  def test_lazy_loading_attribute
+    assert_includes render_tag("dQw4w9WgXcQ"), ' loading="lazy"'
+  end
+
+  def test_unquoted_extra_argument_raises
+    assert_raises(Liquid::SyntaxError) { render_tag("dQw4w9WgXcQ Tytul") }
   end
 
   def test_empty_video_id
@@ -75,7 +109,7 @@ class TestYtVideo < Minitest::Test
 
     expected = <<~HTML
     <div class="video">
-      <iframe title="Youtube Video" src="https://www.youtube-nocookie.com/embed/#{video_id}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+      <iframe title="Youtube Video" src="https://www.youtube-nocookie.com/embed/#{video_id}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
     </div>
   HTML
 

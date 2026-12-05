@@ -1,3 +1,8 @@
+## Unreleased
+
+* `yt_video`: iframe gets `loading="lazy"`
+* `yt_video`: optional title, `{% yt_video ID "Video title" %}` (default stays `Youtube Video`, title is HTML-escaped)
+
 ## 0.4.4
 
 * `album` tag (like `book`, but ISMN instead of ISBN, album cover alt text)

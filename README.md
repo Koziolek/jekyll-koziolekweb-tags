@@ -73,8 +73,15 @@ will generate
 
 ```html
 <div class="video">
-    <iframe src="https://www.youtube-nocookie.com/embed/VIDEO_ID" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+    <iframe title="Youtube Video" src="https://www.youtube-nocookie.com/embed/VIDEO_ID" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 </div>
+```
+
+The iframe is lazy-loaded (`loading="lazy"`). An optional second argument sets the iframe `title`
+(for screen readers), in single or double quotes. It is HTML-escaped; when omitted (or blank) the title is `Youtube Video`:
+
+```
+{% yt_video VIDEO_ID "Video title" %}
 ```
 
 ## Development

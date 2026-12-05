@@ -83,20 +83,28 @@ module Koziolekweb
     end
 
     class YtVideo < Liquid::Tag
-      def initialize(tag_name, video_id, tokens)
+      DEFAULT_TITLE = "Youtube Video"
+      # ID, opcjonalnie tytuł w cudzysłowie: {% yt_video ID "Tytuł" %}
+      MARKUP = /\A\s*(\S*)(?:\s+(?:"(.*)"|'(.*)'))?\s*\z/m
+
+      def initialize(tag_name, markup, tokens)
         super
-        @video_id = video_id.strip
+        match = MARKUP.match(markup)
+        raise Liquid::SyntaxError, "Invalid yt_video syntax: #{markup.inspect}" unless match
+
+        @video_id = match[1]
+        title = (match[2] || match[3]).to_s.strip
+        @title = title.empty? ? DEFAULT_TITLE : title
 
         if @video_id.empty? || !valid_video_id?(@video_id)
           raise Liquid::SyntaxError, "Invalid video ID: #{@video_id.inspect}"
         end
-
       end
 
       def render(_context)
         <<~HTML
           <div class="video">
-            <iframe title="Youtube Video" src="https://www.youtube-nocookie.com/embed/#{@video_id}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+            <iframe title="#{CGI.escapeHTML(@title)}" src="https://www.youtube-nocookie.com/embed/#{@video_id}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
           </div>
         HTML
       end
