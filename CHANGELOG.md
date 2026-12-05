@@ -1,5 +1,6 @@
 ## Unreleased
 
+* `listing`: the title is optional (`{% listing java %}` renders `Listing N.`) and `number:N` forces the number, numbering continues from it; automatic numbering stays the default
 * new `embed` tag for Vimeo and Dailymotion: `{% embed vimeo 9498000 "Title" %}` renders `div.video` with a lazy, titled iframe (title required, optional `width:`/`height:`, unknown provider is an error)
 * new `figure` tag: `{% figure "/img.jpg" alt:"..." caption:"..." width:320 height:240 link:"..." %}` renders `<figure>` with a lazy image, optional link and `<figcaption>` (replaces `span.pictit`)
 * `wiki`: the link text may contain `acronym`, `abbr` (with `title`), `samp`, `em` and `strong`; everything else stays HTML-escaped

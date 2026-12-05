@@ -60,4 +60,67 @@ class TestListing < Minitest::Test
     output = render_tag(title: "**Bold** _Title_")
     assert_includes output, "<strong>Bold</strong> <em>Title</em>"
   end
+
+  def render_markup(markup, content: "puts 'Hi'")
+    Liquid::Template.parse("{% listing #{markup} %}#{content}{% endlisting %}").render(@context)
+  end
+
+  def test_title_is_optional
+    output = render_markup("ruby")
+    assert_includes output, "<p class='listing'> Listing 1.</p>"
+    assert_includes output, "class=\"language-ruby "
+  end
+
+  def test_title_is_optional_and_numbering_continues
+    render_markup("ruby")
+    assert_includes render_markup("ruby 'Second'"), "Listing 2. Second"
+    assert_includes render_markup("java"), "<p class='listing'> Listing 3.</p>"
+  end
+
+  def test_number_forces_the_number
+    assert_includes render_markup("ruby 'Title' number:5"), "Listing 5. Title"
+  end
+
+  def test_number_without_title
+    assert_includes render_markup("ruby number:7"), "<p class='listing'> Listing 7.</p>"
+  end
+
+  def test_counting_continues_from_forced_number
+    render_markup("ruby number:5")
+    assert_includes render_markup("ruby 'Next'"), "Listing 6. Next"
+  end
+
+  def test_number_can_go_back
+    render_markup("ruby")
+    render_markup("ruby")
+    assert_includes render_markup("ruby number:1"), "Listing 1."
+    assert_includes render_markup("ruby"), "Listing 2."
+  end
+
+  def test_automatic_numbering_is_default
+    assert_includes render_markup("ruby 'A'"), "Listing 1. A"
+    assert_includes render_markup("ruby 'B'"), "Listing 2. B"
+  end
+
+  def test_numbering_is_per_page
+    render_markup("ruby")
+    @context.registers[:page] = { "path" => "other.md" }
+    assert_includes render_markup("ruby"), "Listing 1."
+  end
+
+  def test_title_with_apostrophe_and_number
+    # kramdown zamienia apostrof na typograficzny
+    assert_match(/Listing 3\. It.s here/, render_markup(%q(ruby "It's here" number:3)))
+  end
+
+  def test_title_containing_number_text_is_not_a_number
+    output = render_markup(%q(ruby "see number:9" ))
+    assert_includes output, "Listing 1. see number:9"
+  end
+
+  def test_invalid_number_raises
+    ["number:0", "number:abc", "number:-1", "number:", "'T' number:0", "number:3 'T'"].each do |markup|
+      assert_raises(Liquid::SyntaxError, markup) { Liquid::Template.parse("{% listing ruby #{markup} %}x{% endlisting %}") }
+    end
+  end
 end

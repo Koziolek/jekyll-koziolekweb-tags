@@ -29,14 +29,17 @@ module Koziolekweb
     class Listing < Liquid::Block
       def initialize(tag_name, markup, tokens)
         super
-        matched = markup.strip.match(/\A(\w+)\s+["'](.+?)["']\z/)
+        matched = markup.strip.match(/\A(\w+)(?:\s+["'](.+?)["'])?(?:\s+number:([1-9]\d*))?\z/)
         if matched
           @lang = matched[1]
           @title = matched[2]
+          @number = matched[3]&.to_i
         else
           raise Liquid::SyntaxError, <<~ERROR.strip
             Invalid parameters for listing. Usage:
               {% listing lang 'title' %}
+              {% listing lang %}
+              {% listing lang 'title' number:5 %}
               code goes here
               {% endlisting %}
             Got:
@@ -52,16 +55,18 @@ module Koziolekweb
         current_file ||= "__global__"
         context.registers[:listing_count] ||= {}
         context.registers[:listing_count][current_file] ||= 0
-        listing_number = (context.registers[:listing_count][current_file] += 1)
+        # number: wymusza numer i od niego liczymy dalej; bez niego numeracja jest automatyczna.
+        listing_number = @number || (context.registers[:listing_count][current_file] + 1)
+        context.registers[:listing_count][current_file] = listing_number
         content = super.chomp
 
         markdown_converter = context.registers[:site].find_converter_instance(Jekyll::Converters::Markdown)
-        title_html = markdown_converter.convert(@title).strip.sub(%r{\A<p>(.*)</p>\z}, '\1')
+        title_html = @title && markdown_converter.convert(@title).strip.sub(%r{\A<p>(.*)</p>\z}, '\1')
         markdown_code = "```#{@lang}\n#{content}\n```"
         code_html = markdown_converter.convert(markdown_code).strip
 
         <<~HTML
-          <p class='listing'> Listing #{listing_number}. #{title_html}</p>
+          <p class='listing'> Listing #{listing_number}.#{title_html ? " #{title_html}" : ""}</p>
           #{code_html}
         HTML
       end

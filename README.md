@@ -64,6 +64,10 @@ Your code goes here
 
 and finally it will be processed by markdown engine to final form. `X` is an number of listing, starts from 1 and work in post context.
 
+The title is optional: `{% listing LANG %}` renders just `Listing X.`. Numbering is automatic; the optional `number:N` argument
+forces the number of that listing (`{% listing LANG 'TITLE' number:5 %}`, `N` is a positive integer) and the following listings are numbered from it
+(5, 6, ...). Without `number:` nothing changes.
+
 ### yt_video
 
 This tag helps to embed youtube video:
